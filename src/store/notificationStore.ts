@@ -14,14 +14,28 @@ type NotificationState = {
 let nextToastId = 0;
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
+const isFocusInsideToast = (id: string): boolean => {
+  if (typeof document === "undefined") return false;
+  const active = document.activeElement;
+  return active instanceof Element && active.closest(`[data-toast-id="${id}"]`) !== null;
+};
+
 export const useNotificationStore = create<NotificationState>((set, get) => ({
   toasts: [],
   notify: ({ message, tone = "info" }) => {
     const id = `toast-${++nextToastId}`;
-    const timer = setTimeout(() => {
-      get().dismiss(id);
-    }, TOAST_DURATION_MS);
-    timers.set(id, timer);
+    const scheduleDismiss = () => {
+      const timer = setTimeout(() => {
+        // Never remove a toast while its dismiss button holds keyboard focus.
+        if (isFocusInsideToast(id)) {
+          scheduleDismiss();
+          return;
+        }
+        get().dismiss(id);
+      }, TOAST_DURATION_MS);
+      timers.set(id, timer);
+    };
+    scheduleDismiss();
 
     set((state) => {
       const next = [...state.toasts, { id, message, tone }];

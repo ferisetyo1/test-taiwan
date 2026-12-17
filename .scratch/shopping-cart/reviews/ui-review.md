@@ -47,8 +47,10 @@ Environment: Chromium (browse extension), production build served by `vite previ
 | Checkout pending | `處理中…` and `取消` disabled; Escape and backdrop click do not dismiss. |
 | Checkout success | `結帳成功！` + `訂單編號：ORD-…`; `完成` clears cart, closes drawer + dialog, badge `0`, toast `結帳成功！感謝您的購買`, focus returns to cart trigger. |
 | Search debounce | Typing `usb` leaves 8 cards/count 8 immediately; after 250 ms → 1 card `USB隨身碟`, `顯示 1 件商品`. `zzz` → `顯示 0 件商品` + empty-search heading/copy/button. |
-| Search clear | Inline clear refocuses `#product-search` (value clears after debounce); empty-state clear also refocuses the input. |
+| Search clear | Inline clear refocuses `#product-search` and empties the input immediately (filtered results/count revert after the 250 ms debounce); empty-state clear also refocuses the input. |
 | Reduced motion (`prefers-reduced-motion: reduce`) | Card transition and toast animation computed durations `1e-05s` (`0.01ms`). |
+| Toast above open drawer (stage-8 follow-up) | Removal toast is portaled inside `dialog#cart-drawer` (`parentElement.id === "cart-drawer"`), `elementFromPoint` at its centre hits the toast (`SPAN`), and its dismiss button is clickable at 360px, 768px and 1280px. Geometry measured with dialog/toast animation disabled because the automated browser tab paused CSS animations at time 0. |
+| Quantity typing regression | In Chromium with store clamping, typing `05` keeps raw draft `05` while line subtotal/total show quantity 5; blur normalizes to `5` and badge reads `購物車，共 5 件商品`. |
 
 ## Verdict
 

@@ -3,6 +3,19 @@ import tokens from "./tokens.css?raw";
 import base from "./base.css?raw";
 import grid from "../components/ProductGrid.module.css?raw";
 
+const tokenMap = Object.fromEntries(
+  [...tokens.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map((match) => [
+    match[1].replace(/^color-/, ""),
+    match[2].toLowerCase(),
+  ]),
+);
+
+const color = (name: string): string => {
+  const value = tokenMap[name];
+  if (!value) throw new Error(`Missing hex colour token --${name}`);
+  return value;
+};
+
 const luminance = (hex: string) => {
   const channels = hex
     .replace("#", "")
@@ -17,42 +30,55 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+const contrastTokens = (foreground: string, background: string) =>
+  contrast(color(foreground), color(background));
+
 describe("styles contracts", () => {
   it("defines the legacy-derived tokens", () => {
-    expect(tokens).toContain("--color-ink: #333333");
-    expect(tokens).toContain("--color-primary: #c92a2a");
-    expect(tokens).toContain("--color-success: #2e7d32");
-    expect(tokens).toContain("--color-focus: #2563eb");
+    expect(tokenMap).toMatchObject({
+      ink: "#333333",
+      "ink-soft": "#595959",
+      bg: "#f5f5f5",
+      surface: "#ffffff",
+      border: "#dddddd",
+      "border-strong": "#8a8a8a",
+      divider: "#eeeeee",
+      tile: "#eeeeee",
+      accent: "#ff6b6b",
+      primary: "#c92a2a",
+      "primary-hover": "#a82020",
+      success: "#2e7d32",
+      "success-hover": "#256628",
+      focus: "#2563eb",
+      "focus-on-dark": "#8ab4ff",
+    });
   });
 
   it("meets WCAG AA contrast for text/button token pairs", () => {
-    expect(contrast("#333333", "#ffffff")).toBeGreaterThanOrEqual(7);
-    expect(contrast("#333333", "#f5f5f5")).toBeGreaterThanOrEqual(7);
-    expect(contrast("#333333", "#eeeeee")).toBeGreaterThanOrEqual(7);
-    expect(contrast("#595959", "#ffffff")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast("#595959", "#f5f5f5")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast("#ff6b6b", "#333333")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast("#ffffff", "#c92a2a")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast("#c92a2a", "#ffffff")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast("#ffffff", "#a82020")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast("#ffffff", "#2e7d32")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast("#ffffff", "#256628")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast("#ffffff", "#333333")).toBeGreaterThanOrEqual(7);
+    expect(contrastTokens("ink", "surface")).toBeGreaterThanOrEqual(7);
+    expect(contrastTokens("ink", "bg")).toBeGreaterThanOrEqual(7);
+    expect(contrastTokens("ink", "tile")).toBeGreaterThanOrEqual(7);
+    expect(contrastTokens("ink-soft", "surface")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastTokens("ink-soft", "bg")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastTokens("accent", "ink")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastTokens("surface", "primary")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastTokens("primary", "surface")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastTokens("surface", "primary-hover")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastTokens("surface", "success")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastTokens("surface", "success-hover")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastTokens("surface", "ink")).toBeGreaterThanOrEqual(7);
   });
 
   it("meets WCAG non-text contrast for focus rings and control boundaries", () => {
-    expect(contrast("#2563eb", "#ffffff")).toBeGreaterThanOrEqual(3);
-    expect(contrast("#2563eb", "#f5f5f5")).toBeGreaterThanOrEqual(3);
-    expect(contrast("#2563eb", "#eeeeee")).toBeGreaterThanOrEqual(3);
-    expect(contrast("#8ab4ff", "#333333")).toBeGreaterThanOrEqual(3);
-    expect(contrast("#8a8a8a", "#ffffff")).toBeGreaterThanOrEqual(3);
-    expect(contrast("#8a8a8a", "#f5f5f5")).toBeGreaterThanOrEqual(3);
+    expect(contrastTokens("focus", "surface")).toBeGreaterThanOrEqual(3);
+    expect(contrastTokens("focus", "bg")).toBeGreaterThanOrEqual(3);
+    expect(contrastTokens("focus", "tile")).toBeGreaterThanOrEqual(3);
+    expect(contrastTokens("focus-on-dark", "ink")).toBeGreaterThanOrEqual(3);
+    expect(contrastTokens("border-strong", "surface")).toBeGreaterThanOrEqual(3);
+    expect(contrastTokens("border-strong", "bg")).toBeGreaterThanOrEqual(3);
   });
 
   it("keeps raw colour literals inside tokens.css", () => {
-    expect(tokens).toContain("--color-border-strong: #8a8a8a");
-    expect(tokens).toContain("--color-focus-on-dark: #8ab4ff");
-
     const sheets = import.meta.glob("../**/*.css", {
       query: "?raw",
       import: "default",

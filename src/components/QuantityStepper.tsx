@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   MAX_QUANTITY,
   clampQuantity,
@@ -15,9 +15,12 @@ type QuantityStepperProps = {
 
 export function QuantityStepper({ productName, quantity, onChange }: QuantityStepperProps) {
   const [draft, setDraft] = useState(String(quantity));
+  // While the input is focused the raw text is the user's draft: a clamped
+  // store value (e.g. "0" -> 1, "100" -> 99) must not rewrite it mid-typing.
+  const editingRef = useRef(false);
 
   useEffect(() => {
-    setDraft(String(quantity));
+    if (!editingRef.current) setDraft(String(quantity));
   }, [quantity]);
 
   const handleInput = (value: string) => {
@@ -28,6 +31,7 @@ export function QuantityStepper({ productName, quantity, onChange }: QuantitySte
   };
 
   const handleBlur = () => {
+    editingRef.current = false;
     const parsed = parseQuantityInput(draft);
     if (parsed === null) {
       setDraft(String(quantity));
@@ -54,6 +58,9 @@ export function QuantityStepper({ productName, quantity, onChange }: QuantitySte
         className={styles.input}
         value={draft}
         onChange={(event) => handleInput(event.target.value)}
+        onFocus={() => {
+          editingRef.current = true;
+        }}
         onBlur={handleBlur}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();

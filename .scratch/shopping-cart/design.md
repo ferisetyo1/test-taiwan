@@ -205,7 +205,7 @@ Component inventory (one React component each):
 - `CartDrawer` — native `<dialog>` slide-over with cart lines, empty state, totals, checkout button.
 - `QuantityStepper` — `−` / numeric input / `+`, clamps 1–99.
 - `ConfirmDialog` — reusable native `<dialog>` with title, description, pending, error, success slots.
-- `ToastRegion` — stacked notifications in an `aria-live` region, dismiss button, 3 s auto-dismiss.
+- `ToastRegion` — stacked notifications in an `aria-live` region, dismiss button, 3 s auto-dismiss deferred while a dismiss button holds focus; portaled into the topmost open `<dialog>` so toasts raised while the cart drawer is open render above it and remain interactive.
 
 ## Accessibility requirements (verified in stage 8)
 

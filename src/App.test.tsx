@@ -191,6 +191,9 @@ describe("<App />", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "清除搜尋" }));
     expect(search).toHaveFocus();
+    // Clearing applies immediately; no debounce wait for the grid or count.
+    expect(screen.getByText("顯示 8 件商品")).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(8);
     await advance(SEARCH_DEBOUNCE_MS);
     expect(screen.getByText("顯示 8 件商品")).toBeInTheDocument();
 
@@ -212,9 +215,13 @@ describe("<App />", () => {
     const clearButtons = screen.getAllByRole("button", { name: "清除搜尋" });
     fireEvent.click(clearButtons[clearButtons.length - 1]);
     expect(search).toHaveFocus();
+    // Empty state disappears immediately on clear.
+    expect(screen.queryByRole("heading", { level: 2, name: "找不到符合的商品" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(8);
+    expect(screen.getByText("顯示 8 件商品")).toBeInTheDocument();
+    expect(search).toHaveValue("");
     await advance(SEARCH_DEBOUNCE_MS);
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(8);
-    expect(search).toHaveValue("");
   });
 
   it("shows add-to-cart notifications politely without stealing focus, and auto-dismisses them", async () => {

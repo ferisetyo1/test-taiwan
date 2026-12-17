@@ -1,10 +1,16 @@
 .region {
   position: fixed;
-  left: 50%;
-  bottom: var(--space-5);
+  inset: auto auto var(--space-5) 50%;
   transform: translateX(-50%);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
   z-index: 1000;
   width: min(420px, calc(100vw - 32px));
+  height: fit-content;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

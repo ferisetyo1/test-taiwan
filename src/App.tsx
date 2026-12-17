@@ -40,9 +40,12 @@ export default function App() {
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  // Clearing the search applies immediately; only typing waits for the debounce.
+  const appliedQuery = query === "" ? "" : debouncedQuery;
+
   const visibleProducts = useMemo(
-    () => filterProducts(products, debouncedQuery),
-    [products, debouncedQuery],
+    () => filterProducts(products, appliedQuery),
+    [products, appliedQuery],
   );
 
   useEffect(() => {
@@ -113,7 +116,7 @@ export default function App() {
         <ProductGrid
           status={status}
           products={visibleProducts}
-          hasActiveQuery={debouncedQuery.trim() !== ""}
+          hasActiveQuery={appliedQuery.trim() !== ""}
           onRetry={reload}
           onAdd={handleAdd}
           onClearSearch={handleClearSearch}

@@ -51,6 +51,31 @@ describe("submitCheckout", () => {
     expect(a.orderId).toBe(b.orderId);
   });
 
+  it("rejects only the caller whose own signal aborts", async () => {
+    const controller = new AbortController();
+    const first = submitCheckout({ totalQuantity: 2, totalPrice: 5998 }, controller.signal);
+    const second = submitCheckout({ totalQuantity: 2, totalPrice: 5998 });
+    const rejected = expect(first).rejects.toMatchObject({ name: "AbortError" });
+
+    controller.abort();
+    await rejected;
+    await vi.advanceTimersByTimeAsync(CHECKOUT_DELAY_MS);
+    await expect(second).resolves.toMatchObject({ orderId: expect.stringMatching(/^ORD-/) });
+  });
+
+  it("cancels the flight when the only signal-bound caller aborts", async () => {
+    const controller = new AbortController();
+    const first = submitCheckout({ totalQuantity: 1, totalPrice: 899 }, controller.signal);
+    const rejected = expect(first).rejects.toMatchObject({ name: "AbortError" });
+    controller.abort();
+    await rejected;
+
+    // The aborted flight is discarded, so the next call starts a fresh order.
+    const next = submitCheckout({ totalQuantity: 1, totalPrice: 899 });
+    await vi.advanceTimersByTimeAsync(CHECKOUT_DELAY_MS);
+    await expect(next).resolves.toMatchObject({ orderId: expect.stringMatching(/^ORD-/) });
+  });
+
   it("maps error codes to zh-TW reasons", () => {
     expect(checkoutErrorMessage("empty_cart")).toBe("購物車是空的");
     expect(checkoutErrorMessage("offline")).toBe("目前無法連線，請檢查網路後重試");

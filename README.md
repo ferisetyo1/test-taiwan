@@ -14,7 +14,10 @@ tests.
   pending lock, error retry, and success states.
 - **Add-to-cart notifications** — a polite live region (`role="status"`) shows
   `已加入購物車：「<name>」`, removal, and checkout-success toasts; stacked up to
-  five, dismissible, auto-expiring after 3 s.
+  five, dismissible, auto-expiring after 3 s (expiry deferred while a dismiss
+  button holds focus). While a modal dialog is open the region is portaled into
+  the topmost open dialog so toasts (e.g. line removal) stay above the drawer
+  and remain interactive.
 - **Total-quantity badge** — the header cart button always shows the summed
   quantity of all cart lines and exposes it in its accessible name
   (`購物車，共 N 件商品`).
@@ -49,7 +52,7 @@ design tokens · native `<dialog>` · Vitest 5 + Testing Library + jsdom 31.
 npm install
 npm run dev        # Vite dev server
 npm run typecheck  # tsc --noEmit
-npm test           # Vitest (40 tests, fake timers — no real sleeps)
+npm test           # Vitest (8 files, 49 tests; fake timers — no real sleeps)
 npm run build      # typecheck + production build to dist/
 npm run preview    # serve dist/ locally
 ```
@@ -90,7 +93,13 @@ src/
   `.scratch/shopping-cart/reviews/accessibility-review.md`.
 - **Checkout single-flight:** `submitCheckout` shares one in-flight promise and
   `CheckoutConfirm` adds a synchronous ref guard, so double activation yields one
-  order id (`ORD-<timestamp36>`).
+  order id (`ORD-<timestamp36>`). Each caller's `AbortSignal` rejects only that
+  caller; the shared flight is cancelled only when no signal-less caller pins it
+  and every signal-bound caller has aborted.
+- **Search clear:** typing is debounced 250 ms; clearing applies an empty query
+  immediately so the full grid/count returns without waiting. `QuantityStepper`
+  keeps the raw draft while focused so store clamping never rewrites mid-typing
+  (`00` → blur `1`, `05` → blur `5`, `100` stays until blur → `99`).
 
 ## Legacy issues fixed (問題1–16)
 

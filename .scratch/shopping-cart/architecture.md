@@ -115,7 +115,11 @@ would use so swapping in `fetch` later does not change callers.
 
 - Rejects with `CheckoutError("empty_cart")` when `totalQuantity <= 0`.
 - Rejects with `CheckoutError("offline")` when `navigator.onLine === false`.
-- Rejects with `AbortError` when `signal` aborts.
+- Rejects with `AbortError` when its own `signal` aborts. Each caller's signal
+  governs only its returned promise: a signal-less concurrent caller pins the
+  shared flight (aborting another caller cannot cancel it); the flight is
+  cancelled only when no pinned caller remains and every signal-bound caller has
+  aborted.
 - Otherwise resolves after `CHECKOUT_DELAY_MS` (1200 ms) with `{ orderId }`
   (`ORD-<timestamp36>`). Single-flight: a module-scoped in-flight promise is
   returned for concurrent calls until it settles, and the UI confirm handler

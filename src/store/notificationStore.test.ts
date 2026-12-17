@@ -49,6 +49,24 @@ describe("notification store", () => {
     expect(vi.getTimerCount()).toBe(MAX_TOASTS);
   });
 
+  it("does not auto-dismiss a toast while its dismiss button holds focus", async () => {
+    useNotificationStore.getState().notify({ message: "A" });
+    const id = useNotificationStore.getState().toasts[0].id;
+    const button = document.createElement("button");
+    button.dataset.toastId = id;
+    document.body.appendChild(button);
+    button.focus();
+    expect(button).toHaveFocus();
+
+    await vi.advanceTimersByTimeAsync(TOAST_DURATION_MS * 2);
+    expect(useNotificationStore.getState().toasts).toHaveLength(1);
+
+    button.blur();
+    await vi.advanceTimersByTimeAsync(TOAST_DURATION_MS);
+    expect(useNotificationStore.getState().toasts).toHaveLength(0);
+    button.remove();
+  });
+
   it("reset clears all pending timers and state", async () => {
     for (let i = 0; i < 3; i++) useNotificationStore.getState().notify({ message: `t${i}` });
     useNotificationStore.getState().reset();

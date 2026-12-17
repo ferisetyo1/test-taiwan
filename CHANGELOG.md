@@ -27,8 +27,8 @@ All notable changes to this project are documented here. Format follows
 - Toast notification store and polite live region: add/remove/checkout copy,
   3 s auto-dismiss, dismiss button, maximum five toasts with oldest eviction and
   timer cleanup.
-- Full test suite (40 tests across services, stores, styles, and `<App />`),
-  strict typechecking and production build.
+- Full test suite (8 files, 49 tests across services, stores, hooks,
+  components, styles, and `<App />`), strict typechecking and production build.
 - Lifecycle artifacts: discovery, spec, design, architecture, ADRs, tickets,
   stage 6 quality audit, stage 8 code/UI/accessibility reviews, release notes
   and AI usage record.
@@ -46,6 +46,12 @@ All notable changes to this project are documented here. Format follows
 - Accessibility pass: AA contrast tokens, visible focus rings on light and dark
   surfaces, control boundary contrast, accessible names with item context,
   focus management across dialogs and search clear, reduced-motion support.
+- Stage-8 review fixes: removal toasts portaled into the open cart dialog (were
+  hidden/inert behind the modal top layer), toast expiry deferred while its
+  dismiss button holds focus, search clear applies immediately, per-caller
+  checkout abort signals, quantity raw-draft preservation while typing,
+  `useProducts` abort/unmount tests and `userEvent` keystroke tests, and
+  token-derived contrast assertions.
 
 ### Notes
 

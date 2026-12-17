@@ -60,11 +60,14 @@ JSDOM dialog shim limits are documented in `spec.md` (`Dialog test contract`): t
 | 9 | Confirming removal removes the line, keeps drawer open, moves focus to `關閉購物車`, raises info toast, updates badge | Pass |
 | 10 | Add-to-cart: focus stays on the add button; region `role="status" aria-live="polite" aria-atomic="false" aria-label="通知"`; dismiss button names include the toast message | Pass |
 | 11 | Checkout pending: `處理中…` and `取消` disabled, Escape and backdrop click blocked; success view shows `完成`, then clears cart, closes drawer + dialog, badge `0`, toast `結帳成功！感謝您的購買`, focus returns to cart trigger | Pass |
-| 12 | Search: 250 ms debounce (8 cards until 250 ms, then 1 for `usb`); placeholder/label/count copy exact; inline clear returns focus to `#product-search` (value clears after debounce); empty-state `清除搜尋` returns focus to the input | Pass |
+| 12 | Search: 250 ms debounce (8 cards until 250 ms, then 1 for `usb`); placeholder/label/count copy exact; inline clear returns focus to `#product-search` and empties the input immediately (filtered results/count revert after the 250 ms debounce); empty-state `清除搜尋` returns focus to the input | Pass |
 | 13 | Focus rings: Tab to header cart trigger → computed `3px`, `rgb(138, 180, 255)` (`#8AB4FF`) on `#333333`; focused search input → computed `3px solid rgb(37, 99, 235)` | Pass |
 | 14 | `prefers-reduced-motion: reduce` emulated → card transition and toast animation computed durations `1e-05s` | Pass |
-| 15 | Firefox focus trap/Escape/backdrop + screen-reader announcement (NVDA/VoiceOver) | **Not executed** — Firefox and screen reader unavailable; Chromium covers native dialog mechanics, pending live announcements remain verified by source + jsdom only |
+| 15 | Toast raised with drawer open (stage-8 follow-up): region portaled inside `dialog#cart-drawer`; at 360/768/1280px hit-test at toast centre lands on the toast, not the drawer/scrim; dismiss button receives focus; with focus on its dismiss button the toast survives past 3000 ms; pointer click dismisses it | Pass |
+| 16 | Firefox focus trap/Escape/backdrop + screen-reader announcement (NVDA/VoiceOver) | **Not executed** — Firefox and screen reader unavailable; Chromium covers native dialog mechanics, pending live announcements remain verified by source + jsdom only |
+
+Stage-8 follow-up note: the automated tab paused CSS animations at `currentTime: 0`, so final-state toast/dialog geometry was measured with an injected `animation: none` rule; real browsers complete the 0.2 s drawer / 0.18 s toast animations. The dismissal timer is deferred while a toast dismiss button holds focus and rechecks every 3000 ms; clicking dismiss still removes the toast immediately.
 
 ## Verdict
 
-All findings resolved (1 High, 4 Medium, 3 Low). No Critical/High issues remain. Static contrast, focus, and semantics checks pass; Chromium manual browser checks pass; Firefox/screen-reader checks are recorded as not executed with the residual risk noted.
+All findings resolved (1 High, 4 Medium, 3 Low), plus the stage-8 follow-up toast top-layer/focus-retention fix (REV2-F-01, REV2-S-02 in `code-review.md`). No Critical/High issues remain. Static contrast, focus, and semantics checks pass; Chromium manual browser checks pass; Firefox/screen-reader checks are recorded as not executed with the residual risk noted.
