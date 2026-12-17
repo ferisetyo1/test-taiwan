@@ -11,11 +11,11 @@
 
 .card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.12);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .tile {
-  height: 180px;
+  height: 200px;
   display: grid;
   place-items: center;
   background: var(--color-tile);

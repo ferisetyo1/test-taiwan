@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import { formatPrice } from "../services/products";
 import type { CartLine } from "../types";
 import { Modal } from "./Modal";
@@ -8,6 +9,7 @@ type CartDrawerProps = {
   lines: CartLine[];
   totalQuantity: number;
   totalPrice: number;
+  closeButtonRef: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
   onRemove: (line: CartLine) => void;
   onQuantityChange: (productId: number, quantity: number) => void;
@@ -18,6 +20,7 @@ export function CartDrawer({
   lines,
   totalQuantity,
   totalPrice,
+  closeButtonRef,
   onClose,
   onRemove,
   onQuantityChange,
@@ -26,16 +29,27 @@ export function CartDrawer({
   const empty = lines.length === 0;
 
   return (
-    <Modal onClose={onClose} labelledBy="cart-drawer-title" className={styles.drawer}>
-      <div id="cart-drawer" className={styles.inner}>
-        <header className={styles.header}>
+    <Modal
+      id="cart-drawer"
+      onClose={onClose}
+      labelledBy="cart-drawer-title"
+      className={styles.drawer}
+    >
+      <div className={styles.inner}>
+        <div className={styles.header}>
           <h2 id="cart-drawer-title" className={styles.title}>
             購物車
           </h2>
-          <button type="button" className={styles.close} onClick={onClose} aria-label="關閉購物車">
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className={styles.close}
+            onClick={onClose}
+            aria-label="關閉購物車"
+          >
             ✕
           </button>
-        </header>
+        </div>
 
         {empty ? (
           <div className={styles.empty}>
@@ -84,13 +98,13 @@ export function CartDrawer({
           </ul>
         )}
 
-        <footer className={styles.footer}>
+        <div className={styles.footer}>
           <p className={styles.totalQty}>總計（共 {totalQuantity} 件）</p>
           <p className={styles.totalPrice}>{formatPrice(totalPrice)}</p>
           <button type="button" className={styles.checkout} onClick={onCheckout} disabled={empty}>
             結帳
           </button>
-        </footer>
+        </div>
       </div>
     </Modal>
   );

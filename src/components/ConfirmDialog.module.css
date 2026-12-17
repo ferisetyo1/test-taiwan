@@ -55,7 +55,7 @@
 .cancel {
   background: var(--color-surface);
   color: var(--color-ink);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
 }
 
 .cancel:hover:not(:disabled) {

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { Modal } from "./Modal";
 import styles from "./ConfirmDialog.module.css";
 
@@ -14,6 +14,8 @@ type ConfirmDialogProps = {
   cancelDisabled?: boolean;
   errorMessage?: string | null;
   tone?: "primary" | "danger";
+  headingRef?: RefObject<HTMLHeadingElement | null>;
+  confirmRef?: RefObject<HTMLButtonElement | null>;
 };
 
 export function ConfirmDialog({
@@ -28,6 +30,8 @@ export function ConfirmDialog({
   cancelDisabled = false,
   errorMessage = null,
   tone = "primary",
+  headingRef,
+  confirmRef,
 }: ConfirmDialogProps) {
   return (
     <Modal
@@ -38,10 +42,10 @@ export function ConfirmDialog({
       className={styles.modal}
     >
       <div className={styles.panel}>
-        <h2 id="confirm-dialog-title" className={styles.title}>
+        <h2 ref={headingRef} tabIndex={-1} id="confirm-dialog-title" className={styles.title}>
           {title}
         </h2>
-        <div id="confirm-dialog-description" className={styles.description}>
+        <div id="confirm-dialog-description" className={styles.description} aria-live="polite">
           {description}
         </div>
         {errorMessage && (
@@ -61,6 +65,7 @@ export function ConfirmDialog({
             </button>
           )}
           <button
+            ref={confirmRef}
             type="button"
             className={tone === "danger" ? styles.danger : styles.confirm}
             onClick={onConfirm}

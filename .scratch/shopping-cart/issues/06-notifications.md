@@ -4,10 +4,10 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Clicking `加入購物車` shows `已加入購物車：「<name>」`; clicking it for two products shows two notifications.
-- [ ] A notification disappears after advancing 3000 ms (fake timers) and can be dismissed immediately via its close button.
+- [ ] Clicking `加入購物車` (accessible name `將「<name>」加入購物車`) shows `已加入購物車：「<name>」`; clicking it for two products shows two notifications.
+- [ ] A notification disappears after advancing 3000 ms (fake timers) and can be dismissed immediately via its close button (accessible name `關閉通知：<message>`).
 - [ ] The toast region exposes `role="status"` and `aria-live="polite"`; notifications do not move keyboard focus.
 - [ ] At most five toasts are visible at once; adding a sixth drops the oldest and leaves exactly five active timers.
 - [ ] Dismissing early clears that toast's timer; `reset()` leaves zero active timers, and advancing time after reset changes nothing.

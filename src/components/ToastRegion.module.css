@@ -26,7 +26,7 @@
 }
 
 .success {
-  border-left-color: #4caf50;
+  border-left-color: var(--color-success);
 }
 
 .info {
@@ -65,4 +65,8 @@
 
 .close:hover {
   opacity: 1;
+}
+
+.close:focus-visible {
+  outline-color: var(--color-focus-on-dark);
 }

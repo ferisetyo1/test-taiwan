@@ -20,7 +20,12 @@ export function ProductCard({ product, onAdd }: ProductCardProps) {
           <span className="sr-only">價格 </span>
           {formatPrice(product.price)}
         </p>
-        <button type="button" className={styles.add} onClick={() => onAdd(product)}>
+        <button
+          type="button"
+          className={styles.add}
+          onClick={() => onAdd(product)}
+          aria-label={`將「${product.name}」加入購物車`}
+        >
           加入購物車
         </button>
       </div>

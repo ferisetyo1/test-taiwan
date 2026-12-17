@@ -20,7 +20,7 @@ export function ToastRegion() {
             type="button"
             className={styles.close}
             onClick={() => dismiss(toast.id)}
-            aria-label="關閉通知"
+            aria-label={`關閉通知：${toast.message}`}
           >
             ✕
           </button>

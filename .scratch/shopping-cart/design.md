@@ -179,7 +179,8 @@ in `src/styles/tokens.css`.
 | `--color-ink-soft` | `#595959` | `#999` hints/icons, darkened for AA (7.0:1 on white) | Secondary text, categories, helper copy |
 | `--color-bg` | `#F5F5F5` | `body` background | Page background |
 | `--color-surface` | `#FFFFFF` | `.container`, `.product-card`, `.cart-drawer` | Cards, dialog, drawer, inputs |
-| `--color-border` | `#DDDDDD` | `.product-card`, `.cart-total` borders | Card, input, divider borders |
+| `--color-border` | `#DDDDDD` | `.product-card`, `.cart-total` borders | Decorative card borders, dividers |
+| `--color-border-strong` | `#8A8A8A` | new (stage 8 a11y) | Functional control boundaries: search field, cancel button, stepper (≥3:1 on white and `#F5F5F5`) |
 | `--color-divider` | `#EEEEEE` | `.cart-item` border | Row dividers |
 | `--color-tile` | `#EEEEEE` | `.product-image`, `.cart-item-image` | Product image tiles, stepper buttons |
 | `--color-accent` | `#FF6B6B` | `.cart-icon`, `.checkout-btn`, `.product-price` | Decorative accents only (no text on top) |
@@ -187,11 +188,12 @@ in `src/styles/tokens.css`.
 | `--color-primary-hover` | `#A82020` | darker shade | Primary hover/active |
 | `--color-success` | `#2E7D32` | darkened `#4CAF50` for AA (5.13:1 with white) | Add-to-cart buttons |
 | `--color-success-hover` | `#256628` | darker shade | Success hover/active |
-| `--color-focus` | `#2563EB` | new | 3px focus-visible outline (offset 2px) |
+| `--color-focus` | `#2563EB` | new | 3px focus-visible outline (offset 2px) on light surfaces |
+| `--color-focus-on-dark` | `#8AB4FF` | new (stage 8 a11y) | Focus ring on dark `#333333` surfaces (header cart trigger, toast dismiss); 6.0:1 on `#333333` |
 | `--color-scrim` | `rgb(16 24 40 / 0.55)` | new | Dialog `::backdrop` |
 | `--radius-sm/md/lg/pill` | `6px / 10px / 12px / 999px` | legacy 4–8px feel | Steppers & buttons / buttons & inputs / cards & dialogs / badges |
 | `--space-1..8` | `4, 8, 12, 16, 20, 24, 32, 40px` | legacy 10/15/20/30 spacing | Spacing scale |
-| `--shadow-card`, `--shadow-pop` | subtle elevation | legacy `0 2px 4px rgba(0,0,0,.1)` | Cards, drawer/dialog/toast |
+| `--shadow-card`, `--shadow-card-hover`, `--shadow-pop` | subtle elevation | legacy `0 2px 4px rgba(0,0,0,.1)` | Cards, card hover, drawer/dialog/toast |
 | Type scale | 13, 14, 15, 16, 18, 20, 22, 26px | legacy Arial 12–24 → system CJK stack | Body 16, card title 18, price 20, section title 22, brand 26 |
 
 Component inventory (one React component each):
@@ -207,12 +209,12 @@ Component inventory (one React component each):
 
 ## Accessibility requirements (verified in stage 8)
 
-1. **Semantics:** one `h1` (品牌); `main` landmark; product list is a `ul`/`li` list; `header` for top bar; dialogs use `<dialog>` with `aria-labelledby`/`aria-describedby`.
-2. **Names:** search input has a programmatic label (visually hidden 「搜尋商品」); clear button labelled 「清除搜尋」; cart trigger accessible name includes total quantity; each quantity input labelled with the product name; icon-only close buttons have `aria-label`.
+1. **Semantics:** one `h1` (品牌); `main` landmark; loaded product list has a visually hidden `h2` 「商品列表」 above the `ul`/`li` product headings (`h3`); `header` for top bar; dialogs use `<dialog>` with `aria-labelledby`/`aria-describedby`; the cart drawer `<dialog>` itself carries `id="cart-drawer"` so the trigger's `aria-controls` resolves to the dialog; drawer header/footer are plain `div`s so no duplicate `banner`/`contentinfo` landmarks appear.
+2. **Names:** search input has a programmatic label (visually hidden 「搜尋商品」); clear button labelled 「清除搜尋」; cart trigger accessible name includes total quantity; each quantity input labelled with the product name; add-to-cart buttons keep visible text 「加入購物車」 with accessible name `將「<name>」加入購物車`; toast dismiss buttons use `關閉通知：<toast message>`; icon-only dialog/drawer close buttons have `aria-label`.
 3. **Keyboard:** all controls are native `button`/`input`; tab order follows DOM order; native `<dialog>.showModal()` traps focus, closes on Escape, and restores focus to the invoking control; the legacy clickable `div` cart icon becomes a real `<button>`.
-4. **Status messages:** toasts live in `role="status" aria-live="polite" aria-atomic="false"`; result count updates in a polite live region; dialog pending/error/success states are visible text, not color-only.
-5. **Focus:** visible `:focus-visible` outline (3px `#2563EB`, offset 2px) never removed; on add-to-cart, focus stays on the button; remove confirm cancel returns focus to the line's remove button; opening the cart moves focus into the drawer and closing returns it to the cart trigger.
-6. **Contrast (WCAG AA):** body text `#333333` on `#FFFFFF` (12.6:1); secondary `#595959` on `#FFFFFF` (7.0:1) and `#F5F5F5` (6.4:1); white on `#C92A2A` (5.46:1) and `#2E7D32` (5.13:1); focus ring `#2563EB` on `#FFFFFF` (5.17:1) and `#F5F5F5` (4.74:1). Verified with computed ratios in the accessibility review.
+4. **Status messages:** toasts live in `role="status" aria-live="polite" aria-atomic="false"`; result count updates in a polite live region only once the catalog is loaded; dialog description is a polite live region so confirm → success text changes are announced; errors use `role="alert"`; dialog pending/error/success states are visible text, not color-only.
+5. **Focus:** visible `:focus-visible` outline (3px, offset 2px) never removed: `#2563EB` on light surfaces and `#8AB4FF` on dark `#333333` surfaces (header cart trigger, toast dismiss); stepper controls use an inset 3px ring so the rounded container does not clip it; on add-to-cart, focus stays on the button; remove confirm cancel returns focus to the line's remove button, and confirming a removal moves focus to the drawer's close button (the removed line's button is gone); opening the cart moves focus into the drawer and closing returns it to the cart trigger; during checkout pending, focus moves to the dialog heading, then to `完成` on success or `重試` on error.
+6. **Contrast (WCAG AA):** body text `#333333` on `#FFFFFF` (12.6:1); secondary `#595959` on `#FFFFFF` (7.0:1) and `#F5F5F5` (6.4:1); white on `#C92A2A` (5.46:1) and `#2E7D32` (5.13:1); focus ring `#2563EB` on `#FFFFFF` (5.17:1) and `#F5F5F5` (4.74:1); focus ring `#8AB4FF` on `#333333` (6.0:1); control boundary `#8A8A8A` on `#FFFFFF` (3.45:1) and `#F5F5F5` (3.16:1). Verified with computed ratios in the accessibility review and `src/styles/base.test.ts`.
 7. **Forms & validation:** quantity input `inputMode="numeric"` with `aria-label`; invalid text reverts to the last valid quantity on blur; `+`/`−` are labelled buttons.
 8. **Motion:** slide-in/pop animations are disabled under `@media (prefers-reduced-motion: reduce)`.
 9. **Language:** `<html lang="zh-Hant">` (Traditional Chinese), matching the page copy.

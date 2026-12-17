@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CheckoutError,
   checkoutErrorMessage,
@@ -26,6 +26,13 @@ export function CheckoutConfirm({
   const [orderId, setOrderId] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const inFlightRef = useRef(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (status === "pending") headingRef.current?.focus();
+    else if (status === "success" || status === "error") confirmRef.current?.focus();
+  }, [status]);
 
   const handleConfirm = async () => {
     if (inFlightRef.current) return;
@@ -55,6 +62,8 @@ export function CheckoutConfirm({
         onCancel={onCancel}
         cancelLabel={null}
         dismissible={false}
+        headingRef={headingRef}
+        confirmRef={confirmRef}
       />
     );
   }
@@ -79,6 +88,8 @@ export function CheckoutConfirm({
       confirmDisabled={pending}
       cancelDisabled={pending}
       errorMessage={errorMessage}
+      headingRef={headingRef}
+      confirmRef={confirmRef}
     />
   );
 }

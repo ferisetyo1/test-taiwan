@@ -18,6 +18,48 @@
   }
 }
 
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.skeletonTile {
+  height: 200px;
+  background: var(--color-tile);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.skeletonLine,
+.skeletonLineShort {
+  height: 16px;
+  margin: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-tile);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.skeletonLineShort {
+  width: 55%;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 768px) {
+  .skeletonTile {
+    height: 130px;
+  }
+}
+
 .state {
   display: flex;
   flex-direction: column;

@@ -35,7 +35,10 @@ export default function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState>(null);
   const [focusCartAfterClose, setFocusCartAfterClose] = useState(false);
+  const [focusDrawerAfterRemove, setFocusDrawerAfterRemove] = useState(false);
   const cartButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const visibleProducts = useMemo(
     () => filterProducts(products, debouncedQuery),
@@ -49,6 +52,18 @@ export default function App() {
     }
   }, [focusCartAfterClose, confirm, cartOpen]);
 
+  useEffect(() => {
+    if (focusDrawerAfterRemove && cartOpen && !confirm) {
+      drawerCloseRef.current?.focus();
+      setFocusDrawerAfterRemove(false);
+    }
+  }, [focusDrawerAfterRemove, cartOpen, confirm]);
+
+  const handleClearSearch = () => {
+    setQuery("");
+    searchInputRef.current?.focus();
+  };
+
   const handleAdd = (product: Product) => {
     addItem(product);
     notify({ message: `已加入購物車：「${product.name}」`, tone: "success" });
@@ -61,6 +76,7 @@ export default function App() {
   const handleRemoveConfirm = (line: CartLine) => {
     removeItem(line.product.id);
     notify({ message: `已從購物車移除：「${line.product.name}」`, tone: "info" });
+    setFocusDrawerAfterRemove(true);
     setConfirm(null);
   };
 
@@ -89,9 +105,10 @@ export default function App() {
       <main className={styles.main}>
         <SearchBar
           query={query}
-          resultCount={status === "success" ? visibleProducts.length : 0}
+          resultCount={status === "success" ? visibleProducts.length : null}
+          inputRef={searchInputRef}
           onQueryChange={setQuery}
-          onClear={() => setQuery("")}
+          onClear={handleClearSearch}
         />
         <ProductGrid
           status={status}
@@ -99,7 +116,7 @@ export default function App() {
           hasActiveQuery={debouncedQuery.trim() !== ""}
           onRetry={reload}
           onAdd={handleAdd}
-          onClearSearch={() => setQuery("")}
+          onClearSearch={handleClearSearch}
         />
       </main>
 
@@ -108,6 +125,7 @@ export default function App() {
           lines={lines}
           totalQuantity={totalQuantity}
           totalPrice={totalPrice}
+          closeButtonRef={drawerCloseRef}
           onClose={() => setCartOpen(false)}
           onRemove={handleRemoveRequest}
           onQuantityChange={setQuantity}

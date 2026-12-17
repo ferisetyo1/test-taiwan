@@ -21,6 +21,7 @@ async function advance(ms: number) {
 async function renderLoadedApp() {
   render(<App />);
   expect(screen.getByText("載入商品中…")).toBeInTheDocument();
+  expect(screen.queryByText(/顯示 \d+ 件商品/)).not.toBeInTheDocument();
   await advance(PRODUCTS_DELAY_MS);
   expect(
     screen.getByRole("heading", { level: 3, name: "無線藍牙耳機" }),
@@ -33,7 +34,7 @@ const cartTrigger = () =>
 function addProduct(name: string, times = 1) {
   for (let i = 0; i < times; i++) {
     const card = screen.getByRole("heading", { level: 3, name }).closest("li")!;
-    click(within(card).getByRole("button", { name: "加入購物車" }));
+    click(within(card).getByRole("button", { name: /加入購物車/ }));
   }
 }
 
@@ -168,6 +169,7 @@ describe("<App />", () => {
     const drawerAfter = screen.getByRole("dialog", { name: "購物車" });
     expect(within(drawerAfter).getByText("購物車是空的")).toBeInTheDocument();
     expect(within(drawerAfter).getByRole("button", { name: "結帳" })).toBeDisabled();
+    expect(within(drawerAfter).getByRole("button", { name: "關閉購物車" })).toHaveFocus();
     expect(cartTrigger()).toHaveAccessibleName("購物車，共 0 件商品");
     expect(screen.getByText("已從購物車移除：「無線滑鼠」")).toBeInTheDocument();
   });
@@ -188,6 +190,7 @@ describe("<App />", () => {
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("button", { name: "清除搜尋" }));
+    expect(search).toHaveFocus();
     await advance(SEARCH_DEBOUNCE_MS);
     expect(screen.getByText("顯示 8 件商品")).toBeInTheDocument();
 
@@ -208,6 +211,7 @@ describe("<App />", () => {
 
     const clearButtons = screen.getAllByRole("button", { name: "清除搜尋" });
     fireEvent.click(clearButtons[clearButtons.length - 1]);
+    expect(search).toHaveFocus();
     await advance(SEARCH_DEBOUNCE_MS);
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(8);
     expect(search).toHaveValue("");
@@ -216,7 +220,8 @@ describe("<App />", () => {
   it("shows add-to-cart notifications politely without stealing focus, and auto-dismisses them", async () => {
     await renderLoadedApp();
     const card = screen.getByRole("heading", { level: 3, name: "無線藍牙耳機" }).closest("li")!;
-    const addButton = within(card).getByRole("button", { name: "加入購物車" });
+    const addButton = within(card).getByRole("button", { name: /加入購物車/ });
+    expect(addButton).toHaveAccessibleName("將「無線藍牙耳機」加入購物車");
     click(addButton);
     click(addButton);
 
@@ -226,9 +231,9 @@ describe("<App />", () => {
     expect(screen.getAllByText("已加入購物車：「無線藍牙耳機」")).toHaveLength(2);
     expect(addButton).toHaveFocus();
 
-    const closeButtons = screen.getAllByRole("button", { name: "關閉通知" });
+    const closeButtons = screen.getAllByRole("button", { name: /^關閉通知：/ });
     fireEvent.click(closeButtons[0]);
-    expect(screen.getAllByRole("button", { name: "關閉通知" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^關閉通知：/ })).toHaveLength(1);
 
     await advance(3000);
     expect(screen.queryByText("已加入購物車：「無線藍牙耳機」")).not.toBeInTheDocument();
@@ -258,6 +263,7 @@ describe("<App />", () => {
 
     expect(within(confirm).getByRole("button", { name: "處理中…" })).toBeDisabled();
     expect(within(confirm).getByRole("button", { name: "取消" })).toBeDisabled();
+    expect(within(confirm).getByRole("heading", { name: "確認結帳" })).toHaveFocus();
     pressEscape(confirm);
     fireEvent.click(confirm);
     expect(screen.getByRole("dialog", { name: "確認結帳" })).toBeInTheDocument();
@@ -265,6 +271,7 @@ describe("<App />", () => {
     await advance(CHECKOUT_DELAY_MS);
     expect(screen.getByRole("dialog", { name: "結帳成功！" })).toBeInTheDocument();
     expect(screen.getByText(/感謝您的購買，訂單已成立。訂單編號：ORD-[0-9A-Z]+/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "完成" })).toHaveFocus();
     expect(cartTrigger()).toHaveAccessibleName("購物車，共 2 件商品");
 
     click(screen.getByRole("button", { name: "完成" }));
@@ -314,9 +321,11 @@ describe("<App />", () => {
     render(<App />);
     await act(async () => {});
     expect(screen.getByText("載入商品失敗，請稍後再試。")).toBeInTheDocument();
+    expect(screen.queryByText(/顯示 \d+ 件商品/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "重試" }));
     expect(screen.getByText("載入商品中…")).toBeInTheDocument();
+    expect(screen.queryByText(/顯示 \d+ 件商品/)).not.toBeInTheDocument();
     await advance(PRODUCTS_DELAY_MS);
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(8);
   });

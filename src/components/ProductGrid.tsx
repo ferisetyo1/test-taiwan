@@ -22,8 +22,17 @@ export function ProductGrid({
 }: ProductGridProps) {
   if (status === "loading") {
     return (
-      <div className={styles.state} role="status" aria-live="polite">
-        <p>載入商品中…</p>
+      <div role="status" aria-live="polite">
+        <span className="sr-only">載入商品中…</span>
+        <ul className={styles.grid} aria-hidden="true">
+          {Array.from({ length: 8 }, (_, index) => (
+            <li key={index} className={styles.skeleton}>
+              <div className={styles.skeletonTile} />
+              <div className={styles.skeletonLine} />
+              <div className={styles.skeletonLineShort} />
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }
@@ -59,10 +68,15 @@ export function ProductGrid({
   }
 
   return (
-    <ul className={styles.grid}>
-      {products.map((product) => (
-        <ProductCard key={product.id} product={product} onAdd={onAdd} />
-      ))}
-    </ul>
+    <>
+      <h2 id="product-list-title" className="sr-only">
+        商品列表
+      </h2>
+      <ul className={styles.grid} aria-labelledby="product-list-title">
+        {products.map((product) => (
+          <ProductCard key={product.id} product={product} onAdd={onAdd} />
+        ))}
+      </ul>
+    </>
   );
 }

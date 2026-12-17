@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 type ModalProps = {
+  id?: string;
   onClose: () => void;
   dismissible?: boolean;
   labelledBy: string;
@@ -15,6 +16,7 @@ type ModalProps = {
  * jsdom shim limits are documented in spec.md (Dialog test contract).
  */
 export function Modal({
+  id,
   onClose,
   dismissible = true,
   labelledBy,
@@ -40,6 +42,7 @@ export function Modal({
   return (
     <dialog
       ref={dialogRef}
+      id={id}
       className={className}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}

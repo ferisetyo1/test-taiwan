@@ -16,3 +16,5 @@ tests.
 | Confirm dialog | 確認對話框 | A modal dialog that asks the shopper to confirm a destructive or committing action (remove a cart line, submit checkout). Cancel restores focus to the trigger. |
 | Search query | 搜尋關鍵字 | The trimmed, case-insensitive text used to filter products by name or category. |
 | Checkout | 結帳 | The simulated order submission. Requires a non-empty cart, shows a pending state, then succeeds (cart cleared) or reports an error in the dialog. |
+| Add-to-cart button | 加入購物車 | Per-card button. Visible text stays 「加入購物車」; accessible name carries product context: `將「<name>」加入購物車`. |
+| Toast dismiss button | 關閉通知 | Icon button on each toast; accessible name includes the toast message: `關閉通知：<message>`. |

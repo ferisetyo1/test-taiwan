@@ -1,13 +1,21 @@
+import type { RefObject } from "react";
 import styles from "./SearchBar.module.css";
 
 type SearchBarProps = {
   query: string;
-  resultCount: number;
+  resultCount: number | null;
+  inputRef: RefObject<HTMLInputElement | null>;
   onQueryChange: (value: string) => void;
   onClear: () => void;
 };
 
-export function SearchBar({ query, resultCount, onQueryChange, onClear }: SearchBarProps) {
+export function SearchBar({
+  query,
+  resultCount,
+  inputRef,
+  onQueryChange,
+  onClear,
+}: SearchBarProps) {
   return (
     <section className={styles.toolbar}>
       <div className={styles.field}>
@@ -18,6 +26,7 @@ export function SearchBar({ query, resultCount, onQueryChange, onClear }: Search
           🔍
         </span>
         <input
+          ref={inputRef}
           id="product-search"
           type="search"
           className={styles.input}
@@ -31,9 +40,11 @@ export function SearchBar({ query, resultCount, onQueryChange, onClear }: Search
           </button>
         )}
       </div>
-      <p className={styles.count} role="status" aria-live="polite">
-        顯示 {resultCount} 件商品
-      </p>
+      {resultCount !== null && (
+        <p className={styles.count} role="status" aria-live="polite">
+          顯示 {resultCount} 件商品
+        </p>
+      )}
     </section>
   );
 }
