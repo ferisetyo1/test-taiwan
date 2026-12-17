@@ -16,4 +16,4 @@
 
 **Spec checkpoint:** findings raised and remediated in the artifacts before implementation (see `REMEDIATION_PLAN.md`). Two read-only reviewers examined the full spec/design/architecture/ADR/ticket set; findings were all documentation/contract defects, no code existed.
 
-**Final checkpoint:** PASS (with recorded notes). See the Stage 8 final section of `QUALITY_AUDIT.md`; `typecheck`, 46 tests, production build, rendered Chromium checklist, and code/UI/accessibility reviews all pass with no open Critical/High/Medium findings.
+**Final checkpoint:** PASS (with recorded notes). See the Stage 8 final section of `QUALITY_AUDIT.md`; `typecheck`, 49 tests (8 files), production build, rendered Chromium checklist, and code/UI/accessibility reviews all pass with no open Critical/High/Medium findings.

@@ -58,7 +58,10 @@ function startFlight(): Flight {
 
 function waitForFlight(flight: Flight, signal: AbortSignal): Promise<{ orderId: string }> {
   return new Promise((resolve, reject) => {
+    let released = false;
     const releaseSignal = () => {
+      if (released) return;
+      released = true;
       flight.activeSignals -= 1;
     };
     const onAbort = () => {
