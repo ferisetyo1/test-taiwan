@@ -1,0 +1,14 @@
+# 04: Remove a cart line behind a reusable confirm dialog
+
+**What to build:** A reusable confirm dialog (native modal dialog with title, description, cancel, and confirm actions) and a `移除` button on each cart line. Clicking `移除` opens a confirmation naming the product; confirming removes only that line and shows a removal notification; cancelling (button or Escape) leaves the cart unchanged and returns focus to the invoking remove button. When the last line is removed, the drawer shows the empty state and the badge reads `0`.
+
+**Blocked by:** 02
+
+**Status:** ready-for-agent
+
+- [ ] Clicking `移除` opens a modal dialog naming the product and does not remove anything yet.
+- [ ] Choosing `取消` or pressing Escape closes the dialog with the cart unchanged.
+- [ ] Choosing `確認移除` removes only that line, updates totals and badge, and shows a removal notification.
+- [ ] Removing the last line shows the empty-cart message and badge `0`.
+- [ ] The dialog has an accessible name and description; cancel returns focus to the remove button that opened it.
+- [ ] `npm run typecheck`, `npm test`, and `npm run build` pass.
