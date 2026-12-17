@@ -15,12 +15,17 @@ stay consistent under every quantity mutation.
 
 - A **cart store** (`useCartStore`, Zustand) is the single source of truth for
   cart lines. It exposes `addItem(product)`, `setQuantity(productId, quantity)`,
-  `removeItem(productId)`, `reset()` and pure selectors `selectTotalQuantity`,
-  `selectTotalPrice`. Quantity is clamped to an integer in `1..MAX_QUANTITY`
-  (99) inside the store, so no caller can create an invalid line.
+  `removeItem(productId)`, `reset()` and primitive selectors
+  `selectTotalQuantity(state): number`, `selectTotalPrice(state): number`.
+  Quantity normalisation: non-finite input is ignored; finite values are
+  truncated then clamped to `1..MAX_QUANTITY` (99) inside the store. `reset()`
+  runs when the shopper presses 完成 on checkout success. Filtered product lists
+  are derived with `useMemo` in App, never in Zustand selectors.
 - A **notification store** (`useNotificationStore`, Zustand) owns toasts:
-  `notify({ message, tone })` adds a toast and schedules its auto-dismiss after
-  `TOAST_DURATION_MS` (3000 ms); `dismiss(id)` removes it immediately.
+  `notify({ message, tone })` adds a toast (max `MAX_TOASTS` = 5; the oldest is
+  evicted with its timer cancelled) and schedules auto-dismiss after
+  `TOAST_DURATION_MS` (3000 ms); `dismiss(id)` removes it and clears its timer;
+  `reset()` clears every timer and empties toasts (used by test teardown).
 - Components read state through selector hooks and never mutate state directly.
   Stores are session-only (no persistence middleware) per the spec.
 

@@ -14,11 +14,11 @@ its entry file.
 
 | Module | Entry | Public interface | Hides |
 | ------ | ----- | ---------------- | ----- |
-| Domain types | `src/types.ts` | `Product`, `CartLine`, `Quantity`, `Toast`, `CheckoutSummary` | shape vocabulary shared across modules |
-| Catalog data/service | `src/services/products.ts` | `fetchProducts(signal?)`, `filterProducts(products, query)`, `MAX_QUANTITY`, `formatPrice` | simulated latency, abort wiring, legacy product fixtures, normalization + clamping helpers |
-| Checkout service | `src/services/checkout.ts` | `submitCheckout(summary, signal?)` | simulated latency, offline detection, abort handling |
-| Cart state | `src/store/cartStore.ts` | `useCartStore` (state + actions `addItem`, `setQuantity`, `removeItem`, `reset`), selectors `selectTotalQuantity`, `selectTotalPrice`, `selectLineCount` | immutable line updates, integer clamping, dedupe/merge rule |
-| Notification state | `src/store/notificationStore.ts` | `useNotificationStore` (`toasts`, `notify`, `dismiss`), `TOAST_DURATION_MS` | toast ids, auto-dismiss timers, max stack (5) |
+| Domain types | `src/types.ts` | `Product`, `CartLine`, `Toast`, `ToastTone`, `CheckoutSummary`, `CheckoutErrorCode` | shape vocabulary shared across modules |
+| Catalog data/service | `src/services/products.ts` | `fetchProducts(signal?)`, `filterProducts(products, query)`, `MAX_QUANTITY`, `SEARCH_DEBOUNCE_MS`, `PRODUCTS_DELAY_MS`, `formatPrice`, `parseQuantityInput` | simulated latency, abort wiring, legacy product fixtures, normalization + clamping helpers |
+| Checkout service | `src/services/checkout.ts` | `submitCheckout(summary, signal?)`, `CheckoutError`, `CHECKOUT_DELAY_MS`, `checkoutErrorMessage(code)` | simulated latency, offline detection, abort handling, single-flight guard |
+| Cart state | `src/store/cartStore.ts` | `useCartStore` (state + actions `addItem`, `setQuantity`, `removeItem`, `reset`), primitive selectors `selectTotalQuantity(state): number`, `selectTotalPrice(state): number` | immutable line updates, integer clamping, dedupe/merge rule |
+| Notification state | `src/store/notificationStore.ts` | `useNotificationStore` (`toasts`, `notify`, `dismiss`, `reset`), `TOAST_DURATION_MS`, `MAX_TOASTS` | toast ids, auto-dismiss timers, eviction timer cleanup, max stack (5) |
 | Hooks | `src/hooks/useProducts.ts`, `src/hooks/useDebouncedValue.ts` | `useProducts()` → `{ products, status, error, reload }`; `useDebouncedValue(value, delayMs)` | fetch lifecycle, abort on unmount, retry, timer cleanup |
 | UI components | `src/components/*` | presentational + container components listed in design.md | markup, CSS Modules, local input state, dialog wiring |
 | Composition root | `src/App.tsx` | `<App />` | orchestrating hooks, drawer/confirm state, toast emission |
@@ -48,11 +48,22 @@ main.tsx
 - `addItem(product)`: if a line with `product.id` exists, its quantity becomes
   `clamp(quantity + 1, 1..MAX_QUANTITY)`; otherwise a line with quantity 1 is
   appended. A toast `已加入購物車：「<name>」` (tone `success`) is emitted by the UI.
-- `setQuantity(productId, value)`: coerces to an integer, clamps to `1..MAX_QUANTITY`,
-  updates the matching line only. Non-finite input is ignored.
+- `setQuantity(productId, value)`: non-finite input (`NaN`, `Infinity`, `-Infinity`)
+  is ignored; any other finite number is truncated toward zero then clamped to
+  `1..MAX_QUANTITY`; updates the matching line only; unknown ids are ignored.
+- Quantity input UI: local draft string; change commits only `/^\d+$/`; empty
+  draft does not commit; on blur finite `Number(draft)` goes through
+  `setQuantity` (`0`→1, `-3`→1, `100`→99, `2.5`→2), non-numeric/empty reverts
+  to the line's current quantity.
 - `removeItem(productId)`: drops the line.
-- `reset()`: empties the cart after successful checkout.
+- `reset()`: clears all lines; called by the UI when the shopper presses `完成`
+  on the checkout success view (not automatically on resolve). Same action name
+  in tests and code.
 - Initial state is always empty (no persistence).
+- Selector contract: `selectTotalQuantity` and `selectTotalPrice` return
+  primitive numbers (no derived arrays/objects), safe for
+  `useSyncExternalStore`. Filtered products are derived in `App` with `useMemo`
+  over `products` and the debounced query — never in a Zustand selector.
 
 ## Data design
 
@@ -88,9 +99,11 @@ would use so swapping in `fetch` later does not change callers.
 - Resolves after `PRODUCTS_DELAY_MS` (600 ms) with a fresh copy of the catalog.
 - Rejects with `DOMException("Aborted", "AbortError")` if `signal` aborts
   before resolution (listener removed on settle).
-- Production callers (`useProducts`) surface any rejection as the error state
-  with a retry action; tests can force rejection by spying on the module or
-  aborting.
+- Production callers (`useProducts`) surface any non-abort rejection as the
+  error state (`載入商品失敗，請稍後再試。` + `重試`); `useProducts` ignores
+  aborts (unmount/reload). Tests inject a load failure by spying on the module
+  export `fetchProducts` (reject once, then resolve), never via a production
+  flag or `window` hook; abort is tested at the service seam separately.
 
 ### `filterProducts(products: Product[], query: string): Product[]`
 
@@ -103,9 +116,16 @@ would use so swapping in `fetch` later does not change callers.
 - Rejects with `CheckoutError("empty_cart")` when `totalQuantity <= 0`.
 - Rejects with `CheckoutError("offline")` when `navigator.onLine === false`.
 - Rejects with `AbortError` when `signal` aborts.
-- Otherwise resolves after `CHECKOUT_DELAY_MS` (1200 ms) with an order id
-  (`ORD-<timestamp36>`); idempotency is UI-side: the confirm button is disabled
-  while pending so only one call can be in flight.
+- Otherwise resolves after `CHECKOUT_DELAY_MS` (1200 ms) with `{ orderId }`
+  (`ORD-<timestamp36>`). Single-flight: a module-scoped in-flight promise is
+  returned for concurrent calls until it settles, and the UI confirm handler
+  also checks a synchronous ref before starting, so double activation yields one
+  order. Error reasons (zh-TW) come from `checkoutErrorMessage(code)`:
+  `empty_cart` → `購物車是空的`; `offline` → `目前無法連線，請檢查網路後重試`;
+  other → `發生未知錯誤，請稍後再試`.
+- Success view displays `訂單編號：<orderId>`; pressing `完成` resets the cart,
+  closes the drawer, raises the success toast, and returns focus to the cart
+  trigger.
 
 ## Security boundaries
 
@@ -128,12 +148,20 @@ would use so swapping in `fetch` later does not change callers.
   and ignores post-abort settlements.
 - Debounced search (`useDebouncedValue`, 250 ms) clears its timeout on change
   and unmount.
-- Toast timers are cleared when a toast is dismissed early; a toast id is never
-  reused, so late timers cannot remove a newer toast.
-- Checkout confirmation guards against double submit in the UI (disabled button
-  while pending) and resets pending state in `finally`.
-- `<dialog>` close is synchronous; pending checkout prevents dismissal via
-  `onCancel` preventDefault.
+- Notification store keeps a `Map<toastId, timerId>`; `dismiss(id)` clears the
+  matching timer; the cap (5) evicts the oldest toast and clears its timer;
+  `reset()` clears every timer and empties toasts (called by test setup).
+- Checkout single-flight is synchronous (ref guard in the click handler plus an
+  in-flight promise inside `submitCheckout`), not only the disabled button.
+  Pending state resets in `finally`.
+- `<dialog>` pending guards: while checkout is pending, `onCancel` calls
+  `preventDefault()`, backdrop clicks are ignored, the close button and cancel
+  button are disabled. After success, `完成` closes the dialog and drawer and
+  restores focus to the cart trigger (the drawer's close handler restores focus).
+- **Dialog test contract:** the jsdom shim only toggles `open`, dispatches
+  `close`, and records the previously focused element; tests assert dialog
+  presence/names/handlers and app-level focus return. Native focus trap,
+  inertness, and real Escape behavior are checked manually in stage 8.
 
 ## Legacy issue resolution map
 
@@ -141,8 +169,8 @@ would use so swapping in `fetch` later does not change callers.
 | -------------- | ---------- |
 | 問題1 fixed 1200px container | `max-width: 1200px; width: 100%`, fluid padding |
 | 問題2 floated cart icon | flex header; badge positioned in flow (`position: relative`) |
-| 問題3 fixed 4-column grid | `grid-template-columns: repeat(auto-fill, minmax(250px, 1fr))` + 2 columns under 640px |
-| 問題4 missing mobile media query | mobile breakpoints at 640px and 360px, fluid drawer width |
+| 問題3 fixed 4-column grid | explicit CSS Grid: `repeat(4, minmax(0, 1fr))` desktop; `repeat(2, minmax(0, 1fr))` at `@media (max-width: 768px)`; `1fr` at `@media (max-width: 360px)` |
+| 問題4 missing mobile media query | media queries at 768px and 360px, fluid drawer width `min(400px, 100vw)`, no horizontal scroll at 320px |
 | 問題5 over-nested selector | replaced by CSS Modules per component + token sheet |
 | 問題6 global variable pollution | ES modules, Zustand stores, local component state |
 | 問題7 API call without error handling | `fetchProducts` abort surface + `useProducts` error state with retry |
@@ -160,6 +188,15 @@ would use so swapping in `fetch` later does not change callers.
 
 None required — the directory starts empty apart from `legacy/index.html`, which
 is reference-only and never imported.
+
+## Manual browser verification (stage 8)
+
+jsdom with the dialog shim cannot prove: native focus trap/inertness, real
+Escape cancel, rendered contrast, `prefers-reduced-motion` effect, or reflow at
+320px. Stage 8 records a manual/browser checklist result for Chromium and
+Firefox at 320, 360, 768, and 1280px in
+`.scratch/shopping-cart/reviews/accessibility-review.md`; CSS static tests
+assert the reduced-motion rule and token values exist.
 
 ## Open questions
 

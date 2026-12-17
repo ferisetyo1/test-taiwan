@@ -45,7 +45,7 @@ the shopper types, without re-rendering the grid per keystroke.
 15. As a shopper, I want cancelling a remove dialog to leave the cart untouched and return focus to where I was.
 16. As a shopper, I want a confirmation dialog before checkout that summarizes total quantity and total price.
 17. As a shopper, I want the checkout button to show a pending state while the simulated order is processing, so I do not submit twice.
-18. As a shopper, I want a success message after checkout and an emptied cart, so I know the order completed.
+18. As a shopper, I want a success message after checkout (shown with an order id) and, once I press 完成, an emptied cart, so I know the order completed.
 19. As a shopper, I want checkout failures explained in the dialog with a way to retry or cancel, so I can recover.
 20. As a shopper, I want the cart drawer to close via its close button, the backdrop, or Escape, so I can get back to shopping.
 21. As a shopper, I want the checkout button disabled or rejected when the cart is empty, so I cannot submit an empty order.
@@ -55,17 +55,22 @@ the shopper types, without re-rendering the grid per keystroke.
 ## Implementation Decisions
 
 - **Framework and build:** React 19 + TypeScript on Vite. Client-only SPA; no router and no server rendering.
-- **State management:** Zustand stores. A cart store owns cart lines and exposes actions (`addItem`, `setQuantity`, `removeItem`, `clearCart`) plus selectors for total quantity and total price. A notification store owns toasts with `notify` and `dismiss`; each toast auto-dismisses after a fixed timeout.
-- **Domain shape:** `Product { id, name, category, price, glyph }`; `CartLine { product, quantity }`. Quantity is an integer clamped to `1..MAX_QUANTITY` (99). Setting a non-finite or non-integer value falls back to a clamped integer; setting a value ≤ 0 is not allowed through `setQuantity` (removal is its own action).
-- **Product service:** an async `fetchProducts(signal?)` simulates latency and resolves the eight legacy products (names and TWD prices preserved), rejecting on abort or simulated failure; supports an injectable failure flag for tests.
-- **Hooks:** `useProducts()` handles pending/error/data with retry; `useDebouncedValue(value, delayMs)` debounces the search query.
-- **Search:** `filterProducts(products, query)` is a pure function matching trimmed, case-insensitive query against name and category. Filtering happens in a memoized selector; the grid renders the filtered list, a result count, and an empty state.
-- **Cart drawer:** a modal `<dialog>`-based slide-over containing cart lines, empty state, totals, and the checkout action. Line quantity uses a stepper (`−`/`+`) plus a numeric input that commits valid integers on change/blur and restores the last valid value on invalid blur.
-- **Confirm dialog:** one reusable modal component built on native `<dialog>` (`showModal`/`close`) with title, description, optional pending state, and cancel/confirm actions. Used for both remove and checkout. Cancel and Escape close without side effects; pending state prevents dismissal.
-- **Checkout service:** async `submitCheckout({ totalQuantity, totalPrice }, signal?)` simulates latency; rejects when the browser reports offline or when aborted. The dialog shows pending, error, and success content.
-- **Notifications:** toasts rendered in a fixed live region (`role="status"`, `aria-live="polite"`), stacking, dismissible, auto-expiring; used for add-to-cart, removal, and checkout success.
-- **Styling:** the legacy UI look and feel from `legacy/index.html` is kept as the visual design (dark `#333` header, coral cart/checkout accents, green add-to-cart buttons, white cards on `#f5f5f5`, slide-in cart sidebar). Accent hues are darkened minimally where white text or normal-size text needs WCAG AA contrast. Implemented with CSS Modules per component plus shared tokens in `styles/tokens.css` and reset/base typography in `styles/base.css`. Layout uses CSS Grid (`auto-fill`/`minmax`, 4 columns desktop, 2 columns ≤ 768px, 1 column ≤ 360px) and a flex header; no floats, no fixed 1200px width.
-- **Accessibility:** native buttons and inputs, labelled search and quantity inputs, native `<dialog>` focus management, focus-visible outlines, `prefers-reduced-motion` support, AA-contrast palette.
+- **State management:** Zustand stores. A cart store owns cart lines and exposes actions (`addItem`, `setQuantity`, `removeItem`, `reset`) plus primitive selectors `selectTotalQuantity(state): number` and `selectTotalPrice(state): number` (integer TWD). A notification store owns toasts with `notify`, `dismiss`, and `reset` (clears every pending timer and empties toasts).
+- **Domain shape:** `Product { id, name, category, price, glyph }`; `CartLine { product, quantity }`. Quantity is an integer clamped to `1..MAX_QUANTITY` (99). `addItem` clamps `quantity + 1` to `1..99`.
+- **Quantity contract (single source of truth):**
+  - `setQuantity(productId, value)`: non-finite input (`NaN`, `Infinity`, `-Infinity`) is ignored (line unchanged); any other finite number is truncated toward zero (`Math.trunc`) then clamped to `1..99`; only the matching line changes; unknown ids are ignored.
+  - Numeric input: the field keeps a local draft string. On change, the draft commits only when it matches `/^\d+$/` (so typing `12` commits `1` then `12`). The empty draft never commits while typing. On blur: if the draft parses to a finite number (`Number(draft)`), the parsed value goes through `setQuantity` (so `0` → 1, `-3` → 1, `100` → 99, `2.5` → 2) and the field shows the committed value; otherwise (`abc`, empty) the field reverts to the line's last valid quantity.
+  - `−` at 1 stays 1; `+` at 99 stays 99; add-to-cart at 99 stays 99.
+- **Product service:** an async `fetchProducts(signal?: AbortSignal)` simulates latency (`PRODUCTS_DELAY_MS` 600 ms) and resolves the eight legacy products (names and TWD prices preserved), rejecting only with `DOMException("Aborted", "AbortError")` when the signal aborts. There is no production failure flag or test affordance in the bundle. Tests inject a load failure by mocking the module (`vi.spyOn(productsModule, "fetchProducts")` rejects once, then resolves) — abort is a separate service-level contract and is not the error-UI trigger. Error state copy: `載入商品失敗，請稍後再試。`; retry button: `重試`.
+- **Hooks:** `useProducts()` handles pending/error/data with retry, aborts in-flight loads on reload/unmount, ignores post-abort settlements; `useDebouncedValue(value, delayMs)` debounces the search query.
+- **Search:** `filterProducts(products, query)` is a pure function matching trimmed, case-insensitive query against name and category; it is an agreed unit seam and is also covered through the UI. `SEARCH_DEBOUNCE_MS = 250`. Filtering runs in a `useMemo` over products and the debounced query (never inside a Zustand selector). Literal copy: search label `搜尋商品`, placeholder `搜尋商品名稱或分類…`, clear button `清除搜尋`, result count `顯示 N 件商品`, empty-search heading `找不到符合的商品`, empty-search message `請嘗試其他關鍵字，或清除搜尋條件。`, empty-search action `清除搜尋`.
+- **Cart drawer:** a modal `<dialog>`-based slide-over (canonical name "cart drawer"; legacy call site "sidebar") containing cart lines, empty state (`購物車是空的`), `總計（共 N 件）`, total price, and the checkout action. Focus moves into the drawer on open and returns to the cart trigger on close.
+- **Confirm dialog:** one reusable modal component built on native `<dialog>` (`showModal`/`close`) with title, description, optional pending/error/success states, and cancel/confirm actions. Used for both remove and checkout. Cancel and Escape close without side effects. While checkout is pending, cancel is disabled and Escape, backdrop click, and close are blocked.
+- **Remove flow:** `移除` opens `移除商品` / `確定要從購物車移除「<name>」嗎？` with `取消` and `確認移除`; confirming removes the line and raises toast `已從購物車移除：「<name>」` (tone `info`).
+- **Checkout service:** async `submitCheckout({ totalQuantity, totalPrice }, signal?)` simulates latency (`CHECKOUT_DELAY_MS` 1200 ms), returns `{ orderId }` (`ORD-<timestamp36>`), and rejects with `CheckoutError` code `empty_cart` when `totalQuantity <= 0`, `offline` when `navigator.onLine === false`, or `AbortError` on abort. Concurrent calls share one in-flight promise (single order id). Dialog copy: confirm `確認結帳`, pending label `處理中…`, error line `結帳失敗：<reason>` with reasons `empty_cart` → `購物車是空的`, `offline` → `目前無法連線，請檢查網路後重試`, other → `發生未知錯誤，請稍後再試`; success title `結帳成功！`, body `感謝您的購買，訂單已成立。訂單編號：<orderId>`, action `完成`. Pressing `完成` clears the cart, closes the drawer, raises toast `結帳成功！感謝您的購買` (tone `success`), and returns focus to the cart trigger.
+- **Notifications:** toasts rendered in a fixed live region (`role="status"`, `aria-live="polite"`, `aria-atomic="false"`), dismissible, auto-expiring after `TOAST_DURATION_MS = 3000` ms, stacking up to 5 visible toasts (a sixth drops the oldest and cancels its timer). Copy/tone: add-to-cart `已加入購物車：「<name>」` (`success`), removal `已從購物車移除：「<name>」` (`info`), checkout success `結帳成功！感謝您的購買` (`success`).
+- **Styling:** the legacy UI look and feel from `legacy/index.html` is kept as the visual design (dark `#333` header, coral cart/checkout accents, green add-to-cart buttons, white cards on `#f5f5f5`, slide-in cart drawer). Accent hues are darkened minimally where white text or normal-size text needs WCAG AA contrast. Implemented with CSS Modules per component plus shared tokens in `styles/tokens.css` and reset/base typography in `styles/base.css`. Layout uses CSS Grid with explicit columns: 4 columns desktop, 2 columns at `≤ 768px`, 1 column at `≤ 360px` (no `auto-fill`), and a flex header; no floats, no fixed 1200px container.
+- **Accessibility:** native buttons and inputs, labelled search and quantity inputs, native `<dialog>` focus management, focus-visible outlines, `prefers-reduced-motion` suppression of slide/pop transitions, AA-contrast palette. Accessibility claims that need real layout (contrast, reduced motion, 320px reflow, native focus trap/inertness) are verified by a documented browser/manual checklist in stage 8, not by jsdom.
 - **Legacy reference:** `legacy/index.html` stays untouched for comparison and is not served.
 
 ## Testing Decisions
@@ -81,15 +86,42 @@ Agreed seams:
    wiring.
 2. **Service seam** (`fetchProducts`, `submitCheckout`): catches abort/error
    behavior; misses rendering.
-3. **App UI seam** (render `<App />` with Testing Library + user-event):
+3. **Pure function seams** (`filterProducts`, `formatPrice`, quantity draft
+   normalization): catch trimmed/case-insensitive search matching, TWD
+   formatting, and the quantity decision table without DOM.
+4. **Notification store seam** (`useNotificationStore`): catches the 3000 ms
+   auto-dismiss, 5-toast cap with oldest-dropped, early-dismiss timer cleanup,
+   and `reset()` clearing all timers.
+5. **App UI seam** (render `<App />` with Testing Library + user-event):
    catches search filtering, add-to-cart notification and badge totals,
    quantity updates by multiples, remove/checkout confirmation dialogs, and
    pending/success/error states.
 
-Test tooling: Vitest + jsdom + Testing Library (`@testing-library/react`,
-`@testing-library/user-event`, `@testing-library/jest-dom`). A test setup file
-shims `HTMLDialogElement.showModal`/`close` for jsdom and resets stores between
-tests. `npm test`, `npm run typecheck`, and `npm run build` must pass.
+Test tooling and conventions: Vitest + jsdom + Testing Library
+(`@testing-library/react`, `@testing-library/user-event`,
+`@testing-library/jest-dom`). Timing/async conventions: use Vitest fake timers
+(`vi.useFakeTimers()` with `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`)
+and explicit advances for the 250 ms debounce, 600 ms catalog load, 1200 ms
+checkout, and 3000 ms toast expiry; restore real timers in `afterEach`. Offline
+checkout tests stub `navigator.onLine` with `vi.spyOn(navigator, "onLine", "get")`.
+Catalog failure tests spy on the `fetchProducts` module export (reject once,
+then resolve). No real sleeps.
+
+**Dialog test contract:** the setup shims
+`HTMLDialogElement.prototype.showModal` (sets the `open` attribute and stores
+the previously focused element) and `close` (removes `open` and dispatches a
+`close` event), plus a `cancel` helper. jsdom tests may assert dialog presence,
+accessible names/descriptions, wired close/cancel/backdrop handlers, and focus
+return implemented by app code; jsdom does **not** prove native top-layer
+focus trapping, background inertness, Escape-cancel behavior from the browser,
+rendered contrast, reduced-motion CSS, or 320px reflow. Those are verified by a
+stage-8 manual browser checklist (Chromium + Firefox at 320/360/768/1280px)
+recorded in `.scratch/shopping-cart/reviews/accessibility-review.md`, plus a
+static CSS check that `prefers-reduced-motion` rules exist.
+
+Test setup resets stores between tests in order: `useNotificationStore.reset()`
+(clears all timers), `useCartStore.getState().reset()`, then `vi.useRealTimers()`
+and `cleanup()`. `npm test`, `npm run typecheck`, and `npm run build` must pass.
 
 ## Out of Scope
 

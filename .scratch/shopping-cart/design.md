@@ -5,7 +5,7 @@
 **UI source of truth:** `legacy/index.html` — the legacy storefront look and
 feel is kept as-is (dark header bar, coral cart/checkout accents, green
 add-to-cart buttons, white product cards on a light grey page, slide-in cart
-sidebar). Every new element (search box, remove button, confirm dialog, toast,
+drawer). Every new element (search box, remove button, confirm dialog, toast,
 quantity input) is styled to match that legacy visual language. No new design
 file is authored.
 
@@ -16,7 +16,7 @@ file is authored.
 ```mermaid
 flowchart TD
   A[Storefront / pending] -->|fetch resolves| B[Storefront / loaded]
-  A -->|fetch rejects| C[Storefront / error + retry]
+  A -->|fetch rejects| C[Storefront / error: 載入商品失敗，請稍後再試。 + 重試]
   C -->|Retry| A
   B -->|type in search| D[Storefront / filtered]
   D -->|no matches| E[Storefront / empty search state]
@@ -64,9 +64,9 @@ Single route. Overlays are dialog states on the same route.
 | ----- | ---------------- | ------- | -------- | ----------- | ------ |
 | `/` | Header bar | Brand `精品商店`, cart trigger with total-quantity badge | Shopper | US-6, US-8, US-20 | badge 0 (cart button still opens drawer), badge ≥ 1 |
 | `/` | Search toolbar (new, legacy-styled) | Search input, clear button, result count | Shopper | US-4, US-5 | idle, typing (debounced), results, empty |
-| `/` | Product grid | `ProductCard` list | Shopper | US-1 – US-5 | loading, loaded, empty search, error + retry |
-| `/` | Toast live region (new, legacy-styled) | Temporary notifications | Shopper | US-7, US-15, US-18 | none, one or more toasts (auto-dismiss 3 s) |
-| `/` | Cart sidebar (`<dialog>` slide-over) | Cart lines, quantity editor, remove, totals, checkout trigger | Shopper | US-8 – US-13, US-16, US-20, US-21 | empty, populated, pending-checkout lock |
+| `/` | Product grid | `ProductCard` list | Shopper | US-1 – US-5 | loading, loaded, empty search (找不到符合的商品 / 請嘗試其他關鍵字，或清除搜尋條件。 / 清除搜尋), error (載入商品失敗，請稍後再試。 + 重試) |
+| `/` | Toast live region (new, legacy-styled) | Temporary notifications | Shopper | US-7, US-18, removal feedback (spec Notifications) | none, one or more toasts (auto-dismiss 3 s) |
+| `/` | Cart drawer (`<dialog>` slide-over) | Cart lines, quantity editor, remove, totals, checkout trigger | Shopper | US-8 – US-13, US-16, US-20, US-21 | empty, populated, pending-checkout lock |
 | `/` | Remove confirm dialog (new, legacy-styled) | Confirm cart-line removal | Shopper | US-14, US-15 | open, closing |
 | `/` | Checkout confirm dialog (new, legacy-styled) | Summary, confirm, progress, outcome | Shopper | US-16 – US-19 | confirm, pending, error, success |
 
@@ -117,7 +117,7 @@ Grid: 4 columns desktop, 2 columns ≤ 768px, 1 column ≤ 360px (legacy 4 → 2
 └──────────────────────────────┘
 ```
 
-### Cart sidebar (legacy slide-in from right, width `min(400px, 100vw)`)
+### Cart drawer (legacy slide-in from right, width `min(400px, 100vw)`)
 
 ```
                               ┌────────────────────────────┐
@@ -178,7 +178,7 @@ in `src/styles/tokens.css`.
 | `--color-ink` | `#333333` | `.header`, `.product-price` text base | Headings, body, toast surface |
 | `--color-ink-soft` | `#595959` | `#999` hints/icons, darkened for AA (7.0:1 on white) | Secondary text, categories, helper copy |
 | `--color-bg` | `#F5F5F5` | `body` background | Page background |
-| `--color-surface` | `#FFFFFF` | `.container`, `.product-card`, `.cart-sidebar` | Cards, dialog, drawer, inputs |
+| `--color-surface` | `#FFFFFF` | `.container`, `.product-card`, `.cart-drawer` | Cards, dialog, drawer, inputs |
 | `--color-border` | `#DDDDDD` | `.product-card`, `.cart-total` borders | Card, input, divider borders |
 | `--color-divider` | `#EEEEEE` | `.cart-item` border | Row dividers |
 | `--color-tile` | `#EEEEEE` | `.product-image`, `.cart-item-image` | Product image tiles, stepper buttons |
@@ -216,7 +216,7 @@ Component inventory (one React component each):
 7. **Forms & validation:** quantity input `inputMode="numeric"` with `aria-label`; invalid text reverts to the last valid quantity on blur; `+`/`−` are labelled buttons.
 8. **Motion:** slide-in/pop animations are disabled under `@media (prefers-reduced-motion: reduce)`.
 9. **Language:** `<html lang="zh-Hant">` (Traditional Chinese), matching the page copy.
-10. **Reflow:** no horizontal scrolling at 320px width; drawer width `min(400px, 100vw)`; header wraps without floats.
+10. **Reflow:** no horizontal scrolling at 320px width (minimum supported width 320px; single column at ≤ 360px); drawer width `min(400px, 100vw)`; header wraps without floats.
 
 ## Open questions
 
