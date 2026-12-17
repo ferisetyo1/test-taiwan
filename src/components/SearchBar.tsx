@@ -9,7 +9,7 @@ type SearchBarProps = {
 
 export function SearchBar({ query, resultCount, onQueryChange, onClear }: SearchBarProps) {
   return (
-    <section className={styles.toolbar} aria-label="搜尋商品">
+    <section className={styles.toolbar}>
       <div className={styles.field}>
         <label htmlFor="product-search" className="sr-only">
           搜尋商品

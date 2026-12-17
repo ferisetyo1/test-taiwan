@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  MAX_QUANTITY,
   clampQuantity,
   isCommittableQuantityDraft,
   parseQuantityInput,
@@ -62,7 +63,7 @@ export function QuantityStepper({ productName, quantity, onChange }: QuantitySte
       <button
         type="button"
         className={styles.button}
-        onClick={() => onChange(Math.min(99, quantity + 1))}
+        onClick={() => onChange(Math.min(MAX_QUANTITY, quantity + 1))}
         aria-label={`增加「${productName}」數量`}
       >
         +

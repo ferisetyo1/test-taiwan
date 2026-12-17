@@ -6,7 +6,13 @@ export function ToastRegion() {
   const dismiss = useNotificationStore((state) => state.dismiss);
 
   return (
-    <div className={styles.region} role="status" aria-live="polite" aria-atomic="false">
+    <div
+      className={styles.region}
+      role="status"
+      aria-live="polite"
+      aria-atomic="false"
+      aria-label="通知"
+    >
       {toasts.map((toast) => (
         <div key={toast.id} className={`${styles.toast} ${styles[toast.tone]}`}>
           <span className={styles.message}>{toast.message}</span>
